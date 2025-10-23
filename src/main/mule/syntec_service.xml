@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:validation="http://www.mulesoft.org/schema/mule/validation"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<flow name="syntec_serviceInst" doc:id="74eca308-2999-48fd-be5c-fe9ae863cb0f" >
+		<http:listener doc:name="Listener" doc:id="145cd967-fdd3-4ed7-8601-898467f7a78c" config-ref="HTTP_Listener_config" path="/insert" allowedMethods="PUT" outputMimeType="application/json">
+			<http:response statusCode="200" />
+			<http:error-response statusCode="500">
+				<http:body ><![CDATA[#[output application/json
+--- error.description]]]></http:body>
+			</http:error-response>
+		</http:listener>
+		<ee:transform doc:name="Transform Message" doc:id="4db5c403-d73a-4ff0-bbd1-44fb9d87edb8" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[import java!syntec_app::MyUtils
+
+output application/json
+
+
+var csvData = readUrl("classpath://code_num.csv", "application/csv", {header: true})
+
+var filteredRows = csvData filter (row) -> row.code == MyUtils::splitTake(payload.Phone)
+var stateCode = if (!isEmpty(filteredRows)) filteredRows[0].State_Code else null
+
+---
+payload mapObject ((value, key, index) -> {
+    Client_ID: payload.Client_ID,
+    Name: payload.Name,
+    Email: MyUtils::removeSpace(payload.Email), 
+    Phone: payload.Phone,
+    Address: payload.Address,
+    City: payload.City,
+    State: payload.State,
+    Zip_Code: if (isEmpty(payload.Zip_Code)) stateCode else payload.Zip_Code,
+    Country: payload.Country
+})
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[payload]" doc:name="Set Request Payload Variable" doc:id="68c65ec4-12e4-4db1-88a1-73a29494c1be" variableName="req"/>
+		<logger level="INFO" doc:name="Logger" doc:id="134bba4e-9e1e-478e-87b8-39236faebc5c" message="#[output application/json&#10;---&#10;payload]"/>
+		<db:select doc:name="Select" doc:id="751f8ef0-d60f-4ca7-bfef-bd814a279101" config-ref="Database_Config">
+			<db:sql><![CDATA[select count(1) as recordount from syntec_client where Client_ID = :Client_ID ]]></db:sql>
+			<db:input-parameters><![CDATA[#[output application/java
+---
+{
+	Client_ID: payload.Client_ID
+}]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice" doc:id="751fc45f-9845-44dc-b342-06946fff7e61">
+			<when expression="#[payload.recordount[0] == 1]">
+					<db:update doc:name="Update" doc:id="b0bef9ab-2e80-4251-8d9c-a41b0f444a5d" config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE syntec_client 
+SET Name = :Name, Email = :Email, Phone = :Phone, Address = :Address, City = :City, 
+    State = :State, Zip_Code = :ZipCode, Country = :Country
+WHERE Client_ID = :Client_ID;
+]]></db:sql>
+					<db:input-parameters><![CDATA[#[output application/json
+---
+{
+	Client_ID: vars.req.Client_ID,
+	Name: vars.req.Name,
+	Email: vars.req.Email,
+	Phone: vars.req.Phone,
+	Address: vars.req.Address,
+	City: vars.req.City,
+	State: vars.req.State,
+	ZipCode: vars.req.Zip_Code,
+	Country: vars.req.Country
+}]]]></db:input-parameters>
+				</db:update>
+					<set-payload value='#[output application/json&#10;---&#10;{&#10;	"Message": vars.req.Client_ID as String ++ " is Updated",&#10;	"date": now() as String {format: "yyyy-MM-dd HH:mm:ss"},&#10;	"affected_rows": payload.affectedRows&#10;}]' doc:name="Set Payload" doc:id="a21b2dfe-6e93-4ad3-b4f8-ab4001b48d9b" mimeType="application/json" />
+			</when>
+				<when expression="#[payload.recordount[0] == 0]">
+					<db:insert doc:name="Insert" doc:id="9017861b-6034-430b-95d4-a2b449d24492" config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO syntec_client (Client_ID, Name, Email, Phone, Address, City, State, Zip_Code, Country) 
+VALUES (:Client_ID, :Name, :Email, :Phone, :Address, :City, :State, :ZipCode, :Country);]]></db:sql>
+					<db:input-parameters><![CDATA[#[output application/json
+---
+{
+	Client_ID: vars.req.Client_ID,
+	Name: vars.req.Name,
+	Email: vars.req.Email,
+	Phone: vars.req.Phone,
+	Address: vars.req.Address,
+	City: vars.req.City,
+	State: vars.req.State,
+	ZipCode: vars.req.Zip_Code,
+	Country: vars.req.Country
+}]]]></db:input-parameters>
+		</db:insert>
+					<set-payload value='#[output application/json&#10;---&#10;{&#10;	"Message": vars.req.Client_ID as String ++ " is inserted",&#10;	"date": now() as String {format: "yyyy-MM-dd HH:mm:ss"},&#10;	"affected_rows": payload.affectedRows&#10;}]' doc:name="Set Payload" doc:id="232daa39-5228-4d6f-b093-c6c335536c1d" mimeType="application/json" />
+				</when>
+				<otherwise>
+					<logger level="INFO" doc:name="Logger" doc:id="7d2c4b34-ee11-44b9-bb18-fc3d04b7b7b4" message='#[output application/json&#10;---&#10;{&#10;	"Message": vars.req.Client_ID as String ++ " no action",&#10;	"date": now () as String,&#10;	"affected_rows": 0&#10;}]' />
+			</otherwise>
+		</choice>
+		<set-payload value="#[output application/json&#10;---&#10;payload]" doc:name="Set Payload" doc:id="31bf1445-fb2c-4251-8281-c54607e2a0c1" />
+	</flow>
+</mule>

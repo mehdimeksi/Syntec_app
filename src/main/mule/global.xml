@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:vm="http://www.mulesoft.org/schema/mule/vm" xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="49f28a36-8f13-4fcf-ad41-340e86159175" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="38dd72b9-0eb3-4905-ab07-95b9006a2197" >
+		<db:generic-connection url="jdbc:postgresql://localhost/syntec" driverClassName="org.postgresql.Driver" user="postgres" password="root" />
+	</db:config>
+	<file:config name="File_Config" doc:name="File Config" doc:id="c56f6130-e892-43ae-bd27-cc8e534e42b7" >
+		<file:connection workingDir="C:\Users\mehdi.meksi\Desktop\Mehdi Code" />
+	</file:config>
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="6cf29e7a-3ac8-4e5f-8d96-123ed356fffe">
+		<http:request-connection host="jsonplaceholder.typicode.com" />
+	</http:request-config>
+	<vm:config name="VM_Config" doc:name="VM Config" doc:id="b436296e-f2ca-4436-8234-b19770950f19">
+		<vm:queues >
+			<vm:queue queueName="sync" />
+		</vm:queues>
+	</vm:config>
+</mule>

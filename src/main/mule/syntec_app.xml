@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:batch="http://www.mulesoft.org/schema/mule/batch"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd">
+	<flow name="syntec_batchbulk" doc:id="b6a92d32-e967-4a1b-99c7-a303f6fb9cf7" >
+		<scheduler doc:name="Scheduler" doc:id="e26a6aae-686e-4f05-aa26-fefde2f13455">
+			<scheduling-strategy>
+				<fixed-frequency frequency="15" timeUnit="MINUTES" />
+			</scheduling-strategy>
+		</scheduler>
+		<file:read doc:name="Read" doc:id="f743b040-4dc2-4088-bd81-6215aef1dfec" config-ref="File_Config" path="C:\Users\mehdi.meksi\Desktop\Mehdi Code\clients_data_10k.csv" outputMimeType='text/csv; headerlinenumber=1; separator=","; header=true' outputEncoding="UTF-8" />
+		<ee:transform doc:name="Transform Message" doc:id="80865e50-010a-48dd-958a-49be33c847aa">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="2e289a4d-7950-421f-950d-d41c9062a922" message="#[output application/csv&#10;---&#10;payload]" />
+		<batch:job jobName="syntec_appBatch_Job" doc:id="f3788a70-b6df-481a-b540-27d441514fc7" blockSize="1000">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="586b372c-193f-438c-8767-d3b4b5f83481" >
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="3d547e52-6481-4eda-8e9f-21aaaff4b6b8" size="10000" preserveMimeTypes="true">
+						<db:bulk-insert doc:name="Bulk insert" doc:id="7d30b80a-ac40-4087-939c-8d91a8b768c1" config-ref="Database_Config">
+						<db:bulk-input-parameters><![CDATA[#[output application/java
+---
+ 
+ flatten(payload) map ((item, index) ->  {
+	
+	Client_ID:item."Client ID",
+	Name:item.Name,
+	Email:item.Email,
+	Phone:item.Phone,
+	Address:item.Address,
+	City:item.City,
+	State:item.State,
+	ZipCode:item."Zip Code",
+	Country:item.Country
+})]]]></db:bulk-input-parameters>
+						<db:sql><![CDATA[INSERT INTO syntec_client (Client_ID, Name, Email, Phone, Address, City, State, Zip_Code, Country) 
+VALUES (:Client_ID, :Name, :Email, :Phone, :Address, :City, :State, :ZipCode, :Country);]]></db:sql>
+					</db:bulk-insert>
+					</batch:aggregator>
+				</batch:step>
+			</batch:process-records>
+			<batch:on-complete >
+				<logger level="INFO" doc:name="Logger" doc:id="18a1b6f9-5c0a-4fed-aa79-eb9cf6e59c3a" message='#["END : " ++ now() as String]' />
+			</batch:on-complete>
+		</batch:job>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="24a3d7e6-dfd8-4813-bd71-ea3f72b95cb3" >
+				<logger level="ERROR" doc:name="Logger" doc:id="460b88b3-fb68-4e8c-a761-a9e41fb18a30" message='#["Error inserting record: #[error.description]"]'/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="syntec_Bulk" doc:id="95fca2b8-5d22-4300-afa6-8783e6563928">
+		<scheduler doc:name="Scheduler" doc:id="b138c6b3-dbfa-4a27-9699-7632f926d723">
+			<scheduling-strategy>
+				<fixed-frequency frequency="15" timeUnit="MINUTES" />
+			</scheduling-strategy>
+		</scheduler>
+		<file:read doc:name="Read" doc:id="b8ece813-48d4-467b-9dbc-2d54d40d3f46" config-ref="File_Config" path="C:\Users\mehdi.meksi\Desktop\Mehdi Code\clients_data_10k.csv" outputMimeType='application/csv; headerlinenumber=1; separator=","; header=true' outputEncoding="UTF-8" />
+		<ee:transform doc:name="Transform Message" doc:id="d74f4b58-aa44-41c4-8a09-8c9e850461a7">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<db:bulk-insert doc:name="Bulk insert" doc:id="9b05c1c3-7bfa-40d2-a79b-3dbddef2bae6" config-ref="Database_Config">
+			<db:bulk-input-parameters><![CDATA[#[output application/java
+---
+ 
+ payload map ((item, index) ->  {
+	
+	Client_ID:item."Client ID",
+	Name:item.Name,
+	Email:item.Email,
+	Phone:item.Phone,
+	Address:item.Address,
+	City:item.City,
+	State:item.State,
+	ZipCode:item."Zip Code",
+	Country:item.Country
+})]]]></db:bulk-input-parameters>
+			<db:sql><![CDATA[INSERT INTO syntec_client (Client_ID, Name, Email, Phone, Address, City, State, Zip_Code, Country) 
+VALUES (:Client_ID, :Name, :Email, :Phone, :Address, :City, :State, :ZipCode, :Country);]]></db:sql>
+		</db:bulk-insert>
+		<logger level="INFO" doc:name="Logger" doc:id="9af3f05d-53ef-4e29-8a1c-b8a3f52a41c3" message='#["END : " ++ now() as String]'/>
+		<error-handler>
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1476fb81-25dd-43e1-a056-514ce0ceceec">
+				<logger level="ERROR" doc:name="Logger" doc:id="3613a8b9-8b29-4b51-9c6e-1b3961f3bf6f" message='#["Error inserting record: #[error.description]"]' />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

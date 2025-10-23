@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:request-config name="HTTP_Request_configuration1" doc:name="HTTP Request configuration" doc:id="4677dd89-f275-48b1-99a6-83f71482ae24" >
+		<http:request-connection host="localhost" port="8081" />
+	</http:request-config>
+	<flow name="syntec_process_clientFlow" doc:id="371470e2-2e9e-4268-b3ae-548f73d621d3" >
+		<http:listener doc:name="Listener" doc:id="6db46fb1-d0e6-473e-986d-56c905483994" config-ref="HTTP_Listener_config" path="/processClient" allowedMethods="GET">
+			<http:error-response >
+				<http:body ><![CDATA[#[output application/json 
+--- 
+{
+erroerMessage: error.description
+}]]]></http:body>
+			</http:error-response>
+		</http:listener>
+		<http:request method="GET" doc:name="Request" doc:id="766a9037-15e8-4efd-85c4-805ff7bc7f7e" config-ref="HTTP_Request_configuration1" path="/getCustomers">
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"client_id" : attributes.queryParams.client_id
+}]]]></http:query-params>
+		</http:request>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="a627575d-92e9-48ee-95a4-c158fcda62ed" variableName="Custmer_resp"/>
+		<db:select doc:name="Select" doc:id="23640b12-6f5f-4bf8-8f9f-dd50f2028507" config-ref="Database_Config">
+					<db:sql><![CDATA[select client_id, email  from syntec_client where client_id = :id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id:vars.Custmer_resp.client_id[0] as Number
+}]]]></db:input-parameters>
+				</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="b60cc015-52b9-4880-b8ea-00d4dc963883" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ((item, index) -> {
+	client_id:item.client_id,
+	name:vars.Custmer_resp.name[0],
+	emai:item.email
+})]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="syntec_system_clientFlow" doc:id="cb203d08-f9d5-4bc2-b37d-9a41d620f199" >
+		<http:listener doc:name="Listener" doc:id="26b0b551-d7ea-4bdc-a9ca-7a81ede4a6da" config-ref="HTTP_Listener_config" path="/getCustomers" outputMimeType="application/json" outputEncoding="UTF-8" allowedMethods="GET">
+			<http:error-response >
+				<http:body ><![CDATA[#[output application/json 
+--- 
+{
+erroerMessage: error.description
+}]]]></http:body>
+			</http:error-response>
+		</http:listener>
+		<db:select doc:name="Select" doc:id="ff86caae-7a1b-43fd-9e17-60b9cc6c1a64" config-ref="Database_Config">
+			<db:sql ><![CDATA[select client_id, name from syntec_client where client_id = :id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id:attributes.queryParams.client_id
+}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="07416948-1908-41a3-a127-f7554266f513" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ((item, index) -> {
+	client_id:item.client_id,
+	name:item.name
+} )]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

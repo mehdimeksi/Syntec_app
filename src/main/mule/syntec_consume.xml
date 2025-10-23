@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<flow name="syntec_consumeFlow1" doc:id="6a8bf943-d17b-4d49-8436-c6e04deb9e2b" >
+		<scheduler doc:name="Scheduler" doc:id="57911514-8f22-45db-a932-eac8e6c14676" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="HOURS"/>
+			</scheduling-strategy>
+		</scheduler>
+		<set-variable value="#[1]" doc:name="Set Variable" doc:id="d57a1009-9997-480f-bc15-8c7a024e180c" variableName="init" />
+		<vm:publish doc:name="Publish" doc:id="ce90b0ca-caf0-4bb8-833a-1a8115a8b6a3" config-ref="VM_Config" queueName="sync" sendCorrelationId="AUTO">
+			<vm:content ><![CDATA[#[vars.init]]]></vm:content>
+		</vm:publish>
+	</flow>
+	<flow name="syntec_consumeFlow" doc:id="76a827b2-a64d-4414-af92-1fe762bf175e" >
+		<vm:listener doc:name="Listener" doc:id="c2931edf-df52-472b-96db-2cf968ef8029" config-ref="VM_Config" queueName="sync" outputEncoding="UTF-8" timeoutUnit="MINUTES">
+		</vm:listener>
+		<set-variable value="#[payload as Number]" doc:name="Set Variable" doc:id="912be5e5-27d4-4ac2-b139-d3258608dc9e" variableName="init"/>
+		<logger level="INFO" doc:name="Logger" doc:id="c2dda41e-3e77-432a-a7f3-c8509fb470f4" message='#[vars.init as String ++" pages"]'/>
+		<http:request method="GET" doc:name="Request" doc:id="9d7fcf41-53bc-4046-8c7a-e37ae2dbdb76" config-ref="HTTP_Request_configuration" path="/posts" outputMimeType="application/json">
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"_limit" : 5,
+	"_page" : vars.init
+}]]]></http:query-params>
+		</http:request>
+		<choice doc:name="Choice" doc:id="3cd47c52-f565-4da0-9026-7edace2ccf45" >
+			<when expression="#[!isEmpty(payload)]">
+				<file:write doc:name="Write" doc:id="c72d80bb-ee6f-4385-ab6c-99f62c17de2e" config-ref="File_Config" path="C:\Users\mehdi.meksi\Desktop\Package Mehdi\data.csv" mode="APPEND">
+					<file:content ><![CDATA[#[output application/csv header=true
+---
+payload]]]></file:content>
+				</file:write>
+				<set-variable value="#[vars.init + 1]" doc:name="Set Variable" doc:id="da1edbee-9498-4f92-a356-6039faad35aa" variableName="init"/>
+				<vm:publish doc:name="Publish" doc:id="4bfa6273-d40f-47a6-8d63-53096253bb4d" queueName="sync" config-ref="VM_Config" timeoutUnit="MINUTES">
+					<vm:content ><![CDATA[#[vars.init+1]]]></vm:content>
+				</vm:publish>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Logger" doc:id="5e420db7-c2da-4d72-bc4c-a208a291f94f" message='#["END AT " ++ now() as String {format : "yyyy-MM-dd"}]'/>
+			</otherwise>
+		</choice>
+	</flow>
+</mule>

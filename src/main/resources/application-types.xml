@@ -1,0 +1,207 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
+  <types:catalog>
+    <types:type name="clients" format="csv">
+      <types:shape format="weave" example="examples/clients_data_10k.csv"><![CDATA[%dw 2.0
+
+type clients = Array<{|  "Client ID": String,   Name: String,   Email: String,   Phone: String,   Address: String,   City: String,   State: String,   "Zip Code": String,   Country: String|}> {"header": "true",
+"isQuotedString": "true",
+"quote": "\"",
+"separator": ",",
+"headerLineNumber": "0"}
+
+]]></types:shape>
+      <types:properties>
+        <types:property name="quote" value="&quot;"/>
+        <types:property name="headerLineNumber" value="0"/>
+        <types:property name="header" value="true"/>
+        <types:property name="isQuotedString" value="true"/>
+        <types:property name="separator" value=","/>
+      </types:properties>
+    </types:type>
+    <types:type name="emp_j" format="json">
+      <types:shape format="weave" example="examples/client.json"><![CDATA[%dw 2.0
+
+type emp_j = {|
+  Client_ID: Number {"typeId": "int"}, 
+  Name: String, 
+  Email: String, 
+  Phone: String, 
+  Address: String, 
+  City: String, 
+  State: String, 
+  Zip_Code: String, 
+  Country: String
+|} {"example": "{\\\"Client_ID\\\":1,\\\"Name\\\":\\\"John Doe\\\",\\\"Email\\\":\\\"johndoe@example.com\\\",\\\"Phone\\\":\\\"+1-555-123-4567\\\",\\\"Address\\\":\\\"123 Main St, Apt 4B\\\",\\\"City\\\":\\\"New York\\\",\\\"State\\\":\\\"NY\\\",\\\"Zip_Code\\\":\\\"10001\\\",\\\"Country\\\":\\\"USA\\\"}"}
+
+]]></types:shape>
+    </types:type>
+    <types:type name="Client_ID" format="java">
+      <types:shape format="raml"><![CDATA[#%RAML 1.0 DataType
+type: number]]></types:shape>
+    </types:type>
+    <types:type name="num_transco" format="csv">
+      <types:shape format="weave" example="examples/code_num.csv"><![CDATA[%dw 2.0
+
+type num_transco = Array<{|  code: String,   State_Code: String|}> {"header": "true",
+"separator": ",",
+"headerLineNumber": "0",
+"isQuotedString": "false"}
+
+]]></types:shape>
+      <types:properties>
+        <types:property name="headerLineNumber" value="0"/>
+        <types:property name="header" value="true"/>
+        <types:property name="isQuotedString" value="false"/>
+        <types:property name="separator" value=","/>
+      </types:properties>
+    </types:type>
+    <types:type name="init" format="java">
+      <types:shape format="raml"><![CDATA[#%RAML 1.0 DataType
+type: number]]></types:shape>
+    </types:type>
+    <types:type name="getCustomer_resp" format="json">
+      <types:shape format="weave" example="examples/getCustomer.json"><![CDATA[%dw 2.0
+
+type getCustomer_resp = Array<{|  client_id: Number {"typeId": "int"},   name: String|}> {"example": "[{\\\"client_id\\\":1,\\\"name\\\":\\\"Douglas Bell\\\"}]"}
+
+]]></types:shape>
+    </types:type>
+  </types:catalog>
+  <types:enrichment select="#7393104f-60b5-4285-ad68-4b6951895d49">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:input-event>
+      <types:output-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#2e289a4d-7950-421f-950d-d41c9062a922">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#80865e50-010a-48dd-958a-49be33c847aa">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#9b05c1c3-7bfa-40d2-a79b-3dbddef2bae6">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#d74f4b58-aa44-41c4-8a09-8c9e850461a7">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="clients"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#4db5c403-d73a-4ff0-bbd1-44fb9d87edb8">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="emp_j"/>
+        </types:message>
+      </types:input-event>
+      <types:output-event>
+        <types:message>
+          <types:payload type="emp_j"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#cda48885-22b7-47c7-8027-fdff6b44541c">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="num_transco"/>
+        </types:message>
+      </types:input-event>
+      <types:output-event>
+        <types:message>
+          <types:payload type="num_transco"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#da1edbee-9498-4f92-a356-6039faad35aa">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:variables>
+          <types:variable name="init" type="init"/>
+        </types:variables>
+      </types:input-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#ce90b0ca-caf0-4bb8-833a-1a8115a8b6a3">
+    <types:operation-declaration>
+      <types:inputs>
+        <types:parameter name="content" type="init"/>
+      </types:inputs>
+    </types:operation-declaration>
+  </types:enrichment>
+  <types:enrichment select="#c2931edf-df52-472b-96db-2cf968ef8029">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="init"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+    <types:operation-declaration>
+      <types:inputs>
+        <types:parameter name="content" type="init"/>
+      </types:inputs>
+    </types:operation-declaration>
+  </types:enrichment>
+  <types:enrichment select="#912be5e5-27d4-4ac2-b139-d3258608dc9e">
+    <types:operation-declaration>
+      <types:inputs>
+        <types:parameter name="value" type="init"/>
+      </types:inputs>
+    </types:operation-declaration>
+  </types:enrichment>
+  <types:enrichment select="#a627575d-92e9-48ee-95a4-c158fcda62ed">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="getCustomer_resp"/>
+        </types:message>
+      </types:input-event>
+    </types:processor-declaration>
+    <types:operation-declaration>
+      <types:inputs>
+        <types:parameter name="value" type="getCustomer_resp"/>
+      </types:inputs>
+    </types:operation-declaration>
+  </types:enrichment>
+  <types:enrichment select="#23640b12-6f5f-4bf8-8f9f-dd50f2028507">
+    <types:operation-declaration>
+      <types:inputs>
+        <types:parameter name="inputParameters" type="init"/>
+      </types:inputs>
+    </types:operation-declaration>
+  </types:enrichment>
+</types:mule>
